@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+.DS_Store
+*.orig.*
+*.tsbuildinfo
+# testing
+coverage/
+# eas
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+ios/
+android/
