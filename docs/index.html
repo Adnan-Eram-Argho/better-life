@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Better Life: কাজ করো, মিনিকে খাওয়াও</title>
+<meta name="description" content="২৫ মিনিট কাজ করলে মিনি একটা মাছ পায়। বাংলায় বানানো, অফলাইন, বিনামূল্যের Android ফোকাস অ্যাপ।">
+<meta property="og:title" content="Better Life: কাজ করো, মিনিকে খাওয়াও">
+<meta property="og:description" content="২৫ মিনিট কাজ করলে মিনি একটা মাছ পায়। বাংলায় বানানো, অফলাইন, বিনামূল্যের Android অ্যাপ।">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adnan-eram-argho.github.io/better-life/">
+<meta property="og:image" content="https://adnan-eram-argho.github.io/better-life/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#EEF1FB">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/baloo-700.woff" as="font" type="font/woff" crossorigin>
+<style>
+@font-face{font-family:"Baloo Da 2";font-weight:700;font-display:swap;src:url(fonts/baloo-700.woff) format("woff")}
+@font-face{font-family:"Hind Siliguri";font-weight:400;font-display:swap;src:url(fonts/hind-400.woff) format("woff")}
+@font-face{font-family:"Hind Siliguri";font-weight:600;font-display:swap;src:url(fonts/hind-600.woff) format("woff")}
+:root{--bg:#EEF1FB;--card:#fff;--sunken:#DFE5F6;--ink:#17234A;--sub:#4C5981;--primary:#4254C5;--deep:#2C3A94;--gold:#F2AE1C;--gold-soft:#FCEFCB}
+*{margin:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 1.125rem/1.7 "Hind Siliguri","Nirmala UI",sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:"Baloo Da 2","Nirmala UI",sans-serif;font-weight:700;line-height:1.25;text-wrap:balance}
+h1{font-size:clamp(2.6rem,1.6rem + 4.2vw,4.5rem);line-height:1.12}
+h2{font-size:clamp(1.8rem,1.4rem + 1.6vw,2.6rem)}
+h3{font-size:1.4rem}
+a{color:var(--primary)}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.brand{display:flex;align-items:center;gap:12px;font-weight:600;font-size:1.2rem}
+.brand img{width:40px;height:40px;border-radius:11px}
+header a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.hero{display:grid;grid-template-columns:1fr minmax(0,500px);gap:56px;align-items:center;padding:24px 0 88px}
+.hero p.lead{font-size:1.3rem;color:var(--sub);margin:18px 0 30px;max-width:26em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:10px 34px;border-radius:22px;background:var(--primary);color:#fff;font:600 1.25rem "Hind Siliguri",sans-serif;text-decoration:none;transition:background .15s,transform .15s}
+.btn:hover{background:var(--deep)}.btn:active{transform:scale(.97)}
+.fine{color:var(--sub);font-size:1rem;margin-top:14px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.stage{position:relative;border-radius:36px;overflow:hidden;background:#8FB6EA url(img/scene.svg) center bottom/cover;aspect-ratio:1/1.02}
+.stage iframe,.stage .still{position:absolute;left:0;right:0;bottom:2%;width:100%;height:74%;border:0;background:none}
+.stage .still{object-fit:contain}
+.say{position:absolute;top:7%;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.88);border-radius:99px;padding:8px 22px;font-weight:600;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.try{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.try button{border:0;border-radius:20px;min-height:56px;padding:8px 12px;font:600 1.08rem/1.35 "Hind Siliguri",sans-serif;color:var(--ink);background:var(--sunken);cursor:pointer;transition:background .15s,transform .15s}
+.try button:first-child{background:var(--gold);color:#3A2700}
+.try button:hover{filter:brightness(.96)}.try button:active{transform:scale(.97)}
+.how{background:var(--card);padding:88px 0}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:44px;margin-top:44px}
+.shots img{display:block;width:100%;max-width:300px;height:auto;border-radius:30px;border:7px solid var(--ink);margin:0 0 22px}
+.shots p{color:var(--sub);margin-top:6px}
+.install{padding:88px 0;display:grid;grid-template-columns:1fr 1.25fr;gap:56px;align-items:start}
+.install .btn{margin-top:26px}
+ol{list-style:none;padding:0;counter-reset:s;display:grid;gap:26px}
+ol li{counter-increment:s;position:relative;padding-left:66px}
+ol li::before{content:counter(s,bengali);position:absolute;left:0;top:0;width:46px;height:46px;border-radius:50%;background:var(--gold-soft);display:grid;place-items:center;font:700 1.4rem/1 "Baloo Da 2",sans-serif}
+ol p{color:var(--sub)}
+.know{background:var(--ink);color:#F0F2FF;padding:80px 0}
+.know dl{display:grid;grid-template-columns:repeat(2,1fr);gap:32px 56px;margin-top:34px}
+.know dt{font-weight:600;font-size:1.2rem}
+.know dd{color:#B9C3E6}
+footer{padding:30px 0;color:var(--sub)}
+footer a{display:inline-block;padding:10px 0}
+@media(max-width:860px){
+ .hero{grid-template-columns:1fr;gap:34px;padding:8px 0 64px}
+ .hero .btn{width:100%}
+ .how,.install,.know{padding:60px 0}
+ .install{grid-template-columns:1fr;gap:36px}
+ .shots{grid-template-columns:1fr;gap:52px}
+ .know dl{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <div class="brand"><img src="img/icon.png" alt="" width="40" height="40">Better Life</div>
+  <a href="https://github.com/Adnan-Eram-Argho/better-life">GitHub</a>
+</header>
+
+<main>
+<section class="wrap hero">
+  <div>
+    <h1>কাজ করো, মিনিকে খাওয়াও</h1>
+    <p class="lead">২৫ মিনিট কাজ করলে মিনি একটা মাছ পায়, আর কোনোভাবে না। কাজ না করলে সে মন খারাপ করে তোমার পথ চেয়ে থাকে।</p>
+    <a class="btn" href="https://github.com/Adnan-Eram-Argho/better-life/releases/latest/download/Better-Life.apk">অ্যাপ নামাও</a>
+    <p class="fine">Android ৭ বা নতুন, ১১২ MB, বিনামূল্যে। <a href="#install">কীভাবে বসাবে</a></p>
+  </div>
+  <div>
+    <div class="stage">
+      <img class="still" src="img/mini.webp" alt="মিনি, কমলা রঙের একটা বিড়াল">
+      <div class="say" id="say" aria-live="polite">আমাকে ছুঁয়ে আদর করো!</div>
+    </div>
+    <div class="try">
+      <button type="button" id="fed">২৫ মিনিট কাজ করলে</button>
+      <button type="button" id="left">৩ দিন কাজ না করলে</button>
+    </div>
+  </div>
+</section>
+
+<section class="how">
+  <div class="wrap">
+    <h2>মন সরে গেলেও ফিরিয়ে আনে</h2>
+    <div class="shots">
+      <div>
+        <img src="img/home.webp" width="491" height="1065" loading="lazy" alt="আজকের পাতা: বাকি সময়, মিনি আর কাজ শুরুর বাটন">
+        <h3>একটা বড় বাটন</h3>
+        <p>খুললেই দেখা যায় আজ আর কতক্ষণ বাকি। এক চাপে কাজ শুরু, ফোন লক থাকলেও সময় গোনা চলে।</p>
+      </div>
+      <div>
+        <img src="img/settings.webp" width="491" height="1065" loading="lazy" alt="সেটিংস: কখন ডাকবে আর নামাজের সময়">
+        <h3>তোমার ঠিক করা সময়ে ডাক</h3>
+        <p>না বসলে একটু পরে আবার ডাকে। চাইলে পাঁচ ওয়াক্ত নামাজের সময়েও জানায়।</p>
+      </div>
+      <div>
+        <img src="img/progress.webp" width="491" height="1065" loading="lazy" alt="অগ্রগতি: সাত দিনের কাজের চার্ট">
+        <h3>সাত দিনের হিসাব</h3>
+        <p>কোন দিন কতটা হলো, এক নজরে। দিনের লক্ষ্য পূরণ হলে ঘরটা সোনালি।</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap install" id="install">
+  <div>
+    <h2>ফোনে বসাতে চারটা ধাপ</h2>
+    <a class="btn" href="https://github.com/Adnan-Eram-Argho/better-life/releases/latest/download/Better-Life.apk">অ্যাপ নামাও</a>
+  </div>
+  <ol>
+    <li><h3>ফোন থেকে নামাও</h3><p>এই পাতাটা ফোনে খুলে "অ্যাপ নামাও" চাপো, তারপর নামা ফাইলটা খোলো।</p></li>
+    <li><h3>বসানোর অনুমতি দাও</h3><p>অ্যাপটা Play Store-এ নেই, তাই Android একবার সতর্ক করে আর অনুমতি চায়।</p></li>
+    <li><h3>নোটিফিকেশন চালু করো</h3><p>এটা ছাড়া মিনি তোমাকে ডাকতে পারবে না।</p></li>
+    <li><h3>ব্যাটারি Unrestricted করো</h3><p>অ্যাপের সেটিংসে "ব্যাটারির সেটিংস" বাটন আছে। না করলে কিছু ফোন ডাক আটকে দেয়।</p></li>
+  </ol>
+</section>
+
+<section class="know">
+  <div class="wrap">
+    <h2>নামানোর আগে জেনে নাও</h2>
+    <dl>
+      <div><dt>তোমার তথ্য তোমার ফোনেই</dt><dd>অ্যাকাউন্ট লাগে না, অ্যাপ কোথাও কিছু পাঠায় না। তাই ফোন বদলানোর আগে অ্যাপ থেকে ব্যাকআপ নিও।</dd></div>
+      <div><dt>শুধু Android</dt><dd>iPhone-এ চলবে না। এখন পর্যন্ত পরীক্ষা হয়েছে শুধু Nothing Phone (3a)-তে।</dd></div>
+      <div><dt>আপডেট নিজে নামাতে হয়</dt><dd>নতুন ভার্সন এলে এখান থেকে নামিয়ে আগেরটার ওপরেই বসাও। আগে অ্যাপ মুছো না, হিসাব চলে যাবে।</dd></div>
+      <div><dt>মিনি কখনো হারায় না</dt><dd>যত দিনই দূরে থাকো, একবার ২৫ মিনিট কাজ করলেই সে আবার খুশি।</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="wrap"><a href="https://github.com/Adnan-Eram-Argho/better-life">কোড দেখো GitHub-এ</a></footer>
+
+<script>
+// মিনি আলাদা পাতায় (mini.html, অ্যাপের হুবহু একই); না চললে স্থির ছবিটাই থাকে
+const stage = document.querySelector('.stage'), still = stage.querySelector('.still'), say = document.getElementById('say');
+const LINE = { happy: 'আমাকে ছুঁয়ে আদর করো!', weak: 'এসেছ? একটু বসো আমার সাথে' };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mood = 'happy', visible = true, ready = false;
+const frame = document.createElement('iframe');
+frame.title = 'মিনি বিড়াল, ছুঁয়ে আদর করা যায়';
+frame.style.opacity = 0;
+frame.src = 'mini.html';
+stage.insertBefore(frame, say);
+const send = (extra) => ready && frame.contentWindow.postMessage('mini>' + JSON.stringify({ mood, run: visible && !calm, ...extra }), '*');
+addEventListener('message', (e) => {
+  if (e.source !== frame.contentWindow || typeof e.data !== 'string' || !e.data.startsWith('mini:')) return;
+  const m = JSON.parse(e.data.slice(5));
+  if (m.ready) { ready = true; frame.style.opacity = 1; still.hidden = true; send(); }
+  if (m.broken) { frame.remove(); still.hidden = false; ready = false; }
+  if (m.say !== undefined) say.textContent = m.say || LINE[mood];
+});
+document.getElementById('fed').onclick = () => { mood = 'happy'; say.textContent = 'মাছ! মাছ!'; send({ feed: 1 }); };
+document.getElementById('left').onclick = () => { mood = 'weak'; say.textContent = LINE.weak; send(); };
+// চোখের আড়ালে গেলে থামে, ব্যাটারি বাঁচে
+new IntersectionObserver(([x]) => { visible = x.isIntersecting; send(); }).observe(stage);
+</script>
+</body>
+</html>

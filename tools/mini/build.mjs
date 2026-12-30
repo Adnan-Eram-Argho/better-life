@@ -1,6 +1,7 @@
 /**
  * মিনির 3D পাতা বানায়: npm run mini
  *  - src/ui/cat/miniHtml.ts : অ্যাপের জন্য (স্বচ্ছ পেছন, বাটন ছাড়া)
+ *  - docs/mini.html          : ওয়েবসাইটের জন্য, একই পাতা
  *  - design/mini3d.html     : ব্রাউজারে দেখার নমুনা
  */
 import { build } from 'esbuild';
@@ -46,6 +47,7 @@ fs.writeFileSync(
   path.join(root, 'src/ui/cat/miniHtml.ts'),
   `/* eslint-disable */\n// নিজে থেকে বানানো ফাইল, হাতে বদলিও না: tools/mini/cat.js বদলে npm run mini চালাও\nexport const MINI_HTML: string = ${JSON.stringify(html)};\n`
 );
+fs.writeFileSync(path.join(root, 'docs/mini.html'), html); // ওয়েবসাইটের মিনি
 fs.mkdirSync(path.join(root, 'design'), { recursive: true });
 fs.writeFileSync(path.join(root, 'design/mini3d.html'), page(demoCss, demoJs));
 console.log('miniHtml', Math.round(html.length / 1024), 'KB');

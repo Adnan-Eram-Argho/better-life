@@ -21,3 +21,11 @@ coverage/
 
 expo-env.d.ts
 # @end expo-cli
+
+# ব্যক্তিগত ফাইল আর অ্যাপের ফাইল (APK যায় Releases-এ)
+/*.pdf
+*.apk
+.claude/
+
+# Nothing-এর লাইব্রেরি, আলাদা করে নামাতে হয় (DEVELOPMENT.md)
+modules/nothing-glyph/android/libs/*.jar
