@@ -46,6 +46,7 @@ export function goalActiveOnDay(g: Goal, dayKey: DayKey, settings: Settings, tz:
 
 /** DAILY_CHECK-এর সময়-জানালার ভেতরে কি না (জানালা না থাকলে সবসময়) */
 export function checkinInWindow(c: CheckIn, g: Goal, tz: number): boolean {
+  if (c.edited) return true; // "আজকের সংশোধন": নিজে বলেছে সময়মতো করেছিল
   if (g.windowStartMin == null || g.windowEndMin == null) return true;
   const local = new Date(c.timestamp + tz * MS.MIN);
   const mins = local.getUTCHours() * 60 + local.getUTCMinutes();
@@ -67,12 +68,13 @@ export function dayGoalStatuses(
   dayKey: DayKey,
   tz: number
 ): DayGoalStatus[] {
-  const credited = creditedMsByDay(data.sessions, data.settings, tz);
   const out: DayGoalStatus[] = [];
   for (const g of data.goals) {
     if (!goalActiveOnDay(g, dayKey, data.settings, tz)) continue;
     if (g.type === 'TIMER') {
-      const ms = credited.get(dayKey) ?? 0;
+      // শুধু এই গোলের সেশন; নইলে সব টাইমার গোলে একই সময় দেখাত
+      const own = data.sessions.filter((s) => s.goalId === g.id);
+      const ms = creditedMsByDay(own, data.settings, tz).get(dayKey) ?? 0;
       out.push({ goal: g, done: ms, met: ms >= g.target * MS.MIN, unit: 'ms' });
     } else if (g.type === 'DAILY_CHECK') {
       const done = data.checkins.some(
@@ -91,6 +93,12 @@ export function dayGoalStatuses(
 
 /** দিন পূরণ হলো কি না — সব সক্রিয় গোল পূরণ হলে পূরণ */
 export function dayMet(data: AppData, dayKey: DayKey, tz: number): { met: boolean; anyGoal: boolean } {
+  // দৈনিক সময় ঠিক করা থাকলে সেটাই দিনের একমাত্র শর্ত
+  const target = data.settings.dailyTargetMin;
+  if (target != null) {
+    const ms = creditedMsByDay(data.sessions, data.settings, tz).get(dayKey) ?? 0;
+    return { met: ms >= target * MS.MIN, anyGoal: true };
+  }
   const st = dayGoalStatuses(data, dayKey, tz);
   if (st.length === 0) return { met: false, anyGoal: false };
   return { met: st.every((s) => s.met), anyGoal: true };
@@ -122,7 +130,7 @@ export function closeDaysUpTo(
   if (streak.computedThrough) {
     cursor = addDaysToKey(streak.computedThrough, 1);
   } else {
-    cursor = oldestRelevantDay(data, todayKey);
+    cursor = oldestRelevantDay(data, todayKey, tz);
   }
 
   let guard = 0;
@@ -205,16 +213,17 @@ function buildDayStat(
     dayKey,
     goalSnapshots,
     totalCreditedMs: credited.get(dayKey) ?? 0,
+    ...(data.settings.dailyTargetMin != null ? { targetMs: data.settings.dailyTargetMin * MS.MIN } : {}),
     met,
     freezeUsed,
     closed,
   };
 }
 
-function oldestRelevantDay(data: AppData, todayKey: DayKey): DayKey {
+function oldestRelevantDay(data: AppData, todayKey: DayKey, tz: number): DayKey {
   let oldest = addDaysToKey(todayKey, -1);
   const consider = (ts: number) => {
-    const dk = dayKeyOf(ts, data.settings.dayStartHour, 0);
+    const dk = dayKeyOf(ts, data.settings.dayStartHour, tz);
     if (dk < oldest) oldest = dk;
   };
   for (const g of data.goals) consider(g.activeFrom);

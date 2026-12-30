@@ -14,6 +14,11 @@ import { DEFAULT_SETTINGS, SCHEMA_VERSION } from '../logic/types';
 export const DATA_KEY = '@dhankhet/data';
 export const BACKUP_KEY = '@dhankhet/data-backup';
 
+const OLD_REWARDS_TEXTS = [
+  '১০০ দানায় প্রিয় খাবার, ৩০০ দানায় একটা সিনেমা',
+  '১০০ তারায় প্রিয় খাবার, ৩০০ তারায় একটা সিনেমা',
+];
+
 export function defaultData(now: number): AppData {
   return {
     schemaVersion: SCHEMA_VERSION,
@@ -52,6 +57,9 @@ export function migrate(raw: Record<string, unknown>): AppData {
   d.schemaVersion = SCHEMA_VERSION;
   // settings-এ অনুপস্থিত ফিল্ড default দিয়ে
   d.settings = { ...DEFAULT_SETTINGS, ...(d.settings as object) };
+  // পুরনো থিমের ডিফল্ট লেখাটা নতুনে; নিজে লিখে থাকলে যেমন আছে তেমনই থাকে
+  const st = d.settings as AppData['settings'];
+  if (OLD_REWARDS_TEXTS.includes(st.rewardsText)) st.rewardsText = DEFAULT_SETTINGS.rewardsText;
   if (!Array.isArray(d.sessions)) d.sessions = [];
   if (!Array.isArray(d.goals)) d.goals = [];
   if (!Array.isArray(d.checkins)) d.checkins = [];

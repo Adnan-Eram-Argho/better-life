@@ -43,7 +43,7 @@ function isNum(v: unknown): v is number {
 export function validateImport(json: unknown): ValidationResult {
   const errors: string[] = [];
   if (!isObj(json)) return { ok: false, errors: ['ফাইলটা সঠিক ব্যাকআপ নয়'] };
-  if (json.magic !== EXPORT_MAGIC) errors.push('এটা ধান ক্ষেতের ব্যাকআপ ফাইল নয়');
+  if (json.magic !== EXPORT_MAGIC) errors.push('এটা Better Life-এর ব্যাকআপ ফাইল নয়');
   const sv = json.schemaVersion;
   if (!isNum(sv) || sv < 1) {
     errors.push('schemaVersion পাওয়া যায়নি');
@@ -89,11 +89,11 @@ export function validateImport(json: unknown): ValidationResult {
   const keySet = new Set<string>();
   for (const [i, e] of ledger.entries()) {
     if (!isObj(e) || typeof e.key !== 'string' || typeof e.amount !== 'number') {
-      errors.push(`দানার হিসাব #${String(i + 1)} ভুল আকারে`);
+      errors.push(`মাছের হিসাব #${String(i + 1)} ভুল আকারে`);
       break;
     }
     if (keySet.has(e.key)) {
-      errors.push(`দানার হিসাবে একই key দুইবার (${e.key})`);
+      errors.push(`মাছের হিসাবে একই key দুইবার (${e.key})`);
       break;
     }
     keySet.add(e.key as string);

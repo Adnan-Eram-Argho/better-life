@@ -27,9 +27,9 @@ const PHASES: Record<SkyPhase['name'], SkyPhase> = {
   },
   noon: {
     name: 'noon',
-    top: [96, 158, 196],
-    mid: [150, 200, 216],
-    low: [214, 236, 224],
+    top: [98, 146, 214],
+    mid: [156, 194, 236],
+    low: [222, 234, 250],
     sunX: 0.82,
     sunY: 0.68,
     isNight: false,
@@ -64,7 +64,7 @@ function lerpRGB(a: [number, number, number], b: [number, number, number], t: nu
 
 /**
  * লোকাল দিনের মিনিট (0-1439) থেকে আকাশের অবস্থা।
- * সময়রেখা: রাত(0-4) → ভোর(4-7) → দুপুর(7-16) → সন্ধ্যা(16-19) → রাত(19-24)
+ * সময়রেখা: রাত(0-4) → ভোর(4-7) → দুপুর(7-16) → সন্ধ্যা(16-18:15) → রাত(19:15-24)
  * দুই প্রান্তের মাঝে মসৃণ blend।
  */
 export function skyForMinutes(minOfDay: number): SkyPhase {
@@ -84,16 +84,16 @@ export function skyForMinutes(minOfDay: number): SkyPhase {
     t = (m - 7 * 60) / (2 * 60);
   } else if (m < 16 * 60) {
     return PHASES.noon;
-  } else if (m < 18.5 * 60) {
+  } else if (m < 17.5 * 60) {
     from = 'noon';
     to = 'dusk';
-    t = (m - 16 * 60) / (2.5 * 60);
-  } else if (m < 19.5 * 60) {
+    t = (m - 16 * 60) / (1.5 * 60);
+  } else if (m < 18.25 * 60) {
     return PHASES.dusk;
   } else {
     from = 'dusk';
     to = 'night';
-    t = Math.min(1, (m - 19.5 * 60) / (1.5 * 60));
+    t = Math.min(1, (m - 18.25 * 60) / 60);
   }
 
   const a = PHASES[from];

@@ -22,12 +22,12 @@ export async function exportBackup(data: AppData, now: number): Promise<ExportRe
     const stamp = new Date(now).toISOString().slice(0, 10).replace(/-/g, '');
     const dir = new Directory(Paths.cache, 'backups');
     if (!dir.exists) dir.create();
-    const file = new File(dir, `dhankhet-backup-${stamp}.json`);
+    const file = new File(dir, `better-life-backup-${stamp}.json`);
     await file.write(json);
     if (await Sharing.isAvailableAsync()) {
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
-        dialogTitle: 'ধান ক্ষেতের ব্যাকআপ',
+        dialogTitle: 'Better Life ব্যাকআপ',
         UTI: 'public.json',
       });
     }
@@ -58,19 +58,6 @@ export async function readBackupFile(fileUri: string): Promise<ImportResult> {
     const v = validateImport(parsed);
     if (!v.ok) return { ok: false, error: 'ফাইলটা বৈধ ব্যাকআপ নয়', validationErrors: v.errors };
     return { ok: true, data: v.data };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
-  }
-}
-
-/** Import নিশ্চিত হওয়ার পরে ডেটা বসানো — আগের ডেটার backup slot-এ কপি রেখে */
-export async function commitImport(
-  data: AppData,
-  saveDb: (d: AppData) => Promise<void>
-): Promise<{ ok: boolean; error?: string }> {
-  try {
-    await saveDb(data);
-    return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }

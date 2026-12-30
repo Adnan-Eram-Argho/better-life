@@ -1,5 +1,5 @@
 /**
- * src/logic/grains.ts — সোনালি দানা, ledger (unique key), লেভেল/উপাধি।
+ * src/logic/grains.ts — মাছ, ledger (unique key), লেভেল/উপাধি।
  *
  * ডাবল পুরস্কার আটকানো: প্রতিটি পুরস্কার ledger-এ unique key দিয়ে লেখে।
  * একই key দুইবার নয়। surprise রোল একবারই হয় এবং ledger-এ সেভ থাকে।
@@ -47,7 +47,7 @@ export function appendLedger(
   return { ledger: [...ledger, ...added], added };
 }
 
-/** একটা সেশনের ব্লক দানা entry-গুলো বানায় ("session:ID:block3") */
+/** একটা সেশনের ব্লক মাছ entry-গুলো বানায় ("session:ID:block3") */
 export function blockEntriesForSession(
   s: Session,
   settings: Settings,
@@ -100,15 +100,15 @@ export interface Level {
   min: number;
 }
 
-/** মোট দানা অনুযায়ী কৃষকের উপাধি */
+/** মোট মাছ অনুযায়ী উপাধি */
 export const LEVELS: Level[] = [
-  { index: 0, title: 'নতুন চাষি', min: 0 },
-  { index: 1, title: 'চাষি', min: 25 },
-  { index: 2, title: 'রাইস মাঝি', min: 80 },
-  { index: 3, title: 'মাঝি', min: 180 },
-  { index: 4, title: 'জমিদার', min: 350 },
-  { index: 5, title: 'মহাজন', min: 600 },
-  { index: 6, title: 'সোনালি মহাজন', min: 1000 },
+  { index: 0, title: 'নতুন মুখ', min: 0 },
+  { index: 1, title: 'চেনা মুখ', min: 25 },
+  { index: 2, title: 'বন্ধু', min: 80 },
+  { index: 3, title: 'ভালো বন্ধু', min: 180 },
+  { index: 4, title: 'প্রিয় বন্ধু', min: 350 },
+  { index: 5, title: 'আপনজন', min: 600 },
+  { index: 6, title: 'মিনির সবচেয়ে আপন', min: 1000 },
 ];
 
 export function levelFor(totalGrains: number): Level {
@@ -135,8 +135,13 @@ export function creditedMsByDay(
   const acc = new Map<DayKey, number>();
   for (const s of sessions) {
     if (s.creditedMs <= 0) continue;
+    // যাচাইকৃত সময়ের বেশি কখনো গোনা হবে না (৪ ঘণ্টার সীমা সহ)
+    let left = s.creditedMs;
     for (const part of sessionCreditByDay(s, settings, tzOffsetMinutes)) {
-      acc.set(part.dayKey, (acc.get(part.dayKey) ?? 0) + part.ms);
+      const ms = Math.min(left, part.ms);
+      if (ms <= 0) continue;
+      left -= ms;
+      acc.set(part.dayKey, (acc.get(part.dayKey) ?? 0) + ms);
     }
   }
   return acc;

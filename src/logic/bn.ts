@@ -69,7 +69,7 @@ export function formatDateBn(dayKey: string): string {
   return `${toBnDigits(d)} ${BN_MONTHS[m - 1]}`;
 }
 
-/** দানার সংখ্যা → বাংলা */
+/** মাছের সংখ্যা → বাংলা */
 export function formatGrainsBn(n: number): string {
   return toBnDigits(n);
 }

@@ -1,22 +1,23 @@
 {
   "expo": {
-    "name": "ধান ক্ষেত",
+    "name": "Better Life",
     "slug": "dhan-khet",
-    "version": "1.0.0",
+    "version": "2.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "dhankhet",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#1B2A2F",
+    "backgroundColor": "#EEF1FB",
     "android": {
       "package": "com.adnan.dhankhet",
-      "versionCode": 1,
+      "versionCode": 11,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#2E4A3D"
+        "backgroundColor": "#2C3A94"
       },
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM",
         "android.permission.VIBRATE"
       ],
       "predictiveBackGestureEnabled": false
@@ -27,16 +28,20 @@
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
-          "color": "#F4B076",
-          "defaultChannel": "reminders"
+          "color": "#2C3A94",
+          "defaultChannel": "reminder-v2"
         }
       ],
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#2E2440",
+          "backgroundColor": "#EEF1FB",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 220
+          "imageWidth": 180,
+          "dark": {
+            "backgroundColor": "#0F1630",
+            "image": "./assets/splash-icon.png"
+          }
         }
       ],
       "expo-sharing",
@@ -45,6 +50,16 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e22ebcd3-fe5e-4e93-9cb0-58dc0e654811"
+      }
     }
   }
 }

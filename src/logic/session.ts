@@ -155,12 +155,92 @@ export function finalizeSessionCredit(s: Session, endedAt: number, settings: Set
   return Math.min(closed + openPart + s.manualAdjustMs, SESSION_CAP_MS);
 }
 
+/**
+ * সেশন চূড়ান্তভাবে বন্ধ করা (pure)।
+ * - ঠিকঠাক চলছিল → এই মুহূর্ত পর্যন্ত পুরোটা।
+ * - চেক-ইন মিস / ৪ ঘণ্টা পার → শেষ যাচাইকৃত মুহূর্তে কেটে দেওয়া হয়।
+ * claimedMinutes: ফিরে এসে বলা মোট কাজের মিনিট; যাচাইকৃতের বেশি অংশটা
+ * manual হিসেবে যোগ হয়, তবে অতিবাহিত সময়ের বেশি নয়।
+ */
+export function closeSession(
+  s: Session,
+  now: number,
+  settings: Settings,
+  claimedMinutes?: number
+): Session {
+  let rec = reconcileSession(s, now, settings);
+  const suspicious = rec.status === 'suspicious';
+  if (suspicious && now >= s.startedAt) {
+    // অনেকদিন পরে খোলা: চেক-ইন শৃঙ্খল দিয়ে আসল যাচাইকৃত অংশ বের করা
+    rec = reconcileSession(s, s.startedAt + SUSPICIOUS_SESSION_MS, settings);
+  }
+  const elapsed = sessionElapsedMs(s, now);
+  const segments = s.segments.map((seg) => {
+    if (seg.end != null) return seg;
+    const end = rec.status === 'running' ? now : rec.verifiedEndAt ?? seg.start;
+    return { start: seg.start, end: Math.max(seg.start, end) };
+  });
+  const verified = Math.min(closedSegmentsMs({ ...s, segments }), SESSION_CAP_MS);
+  let manual = s.manualAdjustMs;
+  if (claimedMinutes != null) {
+    const claimed = Math.min(claimedMinutes * MS.MIN, elapsed, SESSION_CAP_MS);
+    manual = Math.max(0, claimed - verified);
+  }
+  return {
+    ...s,
+    segments,
+    endedAt: Math.max(now, s.startedAt),
+    manualAdjustMs: manual,
+    creditedMs: Math.min(verified + manual, SESSION_CAP_MS),
+    flags: {
+      ...s.flags,
+      ...(manual > 0 ? { manual: true } : {}),
+      ...(rec.status === 'capped' ? { capped: true } : {}),
+      ...(suspicious ? { suspicious: true } : {}),
+    },
+  };
+}
+
+/** এখন কোনো চেক-ইনের জানালা খোলা এবং অনিশ্চিত কি না */
+export function openCheckIn(s: Session, now: number, settings: Settings): { dueAt: number; until: number } | null {
+  const seg = activeSegment(s);
+  if (!seg || reconcileSession(s, now, settings).status !== 'running') return null;
+  const step = settings.checkInMinutes * MS.MIN;
+  const grace = settings.graceMinutes * MS.MIN;
+  const k = Math.floor((now - seg.start) / step);
+  if (k < 1) return null;
+  const dueAt = seg.start + k * step;
+  if (now > dueAt + grace) return null;
+  if ((s.checkinLog ?? []).some((t) => t >= dueAt && t <= dueAt + grace)) return null;
+  return { dueAt, until: dueAt + grace };
+}
+
+/**
+ * অ্যাপের বাইরে অগ্রগতি দেখানোর সীমা: কোথা থেকে গোনা, আর আর কোনো উত্তর
+ * না এলে কখন থামতে হবে। কাজ না চললে null।
+ */
+export function liveWindow(s: Session, now: number, settings: Settings): { start: number; step: number; until: number } | null {
+  const seg = activeSegment(s);
+  if (!seg || reconcileSession(s, now, settings).status !== 'running') return null;
+  const step = settings.checkInMinutes * MS.MIN;
+  const grace = settings.graceMinutes * MS.MIN;
+  const closed = closedSegmentsMs(s);
+  let until = seg.start + SESSION_CAP_MS - closed - s.manualAdjustMs;
+  for (let due = seg.start + step; due + grace < until; due += step) {
+    if (!(s.checkinLog ?? []).some((t) => t >= due && t <= due + grace)) {
+      until = due + grace;
+      break;
+    }
+  }
+  return { start: seg.start - closed, step, until };
+}
+
 /** যাচাইকৃত সময় থেকে ব্লক সংখ্যা (প্রতি checkInMinutes-এ এক ব্লক) */
 export function blocksFromCredited(creditedMs: number, settings: Settings): number {
   return Math.floor(creditedMs / (settings.checkInMinutes * MS.MIN));
 }
 
-/** manual সময়ের দানা অর্ধেক মূল্যে */
+/** manual সময়ের মাছ অর্ধেক মূল্যে */
 export function blocksFromManual(manualAdjustMs: number, settings: Settings): number {
   return Math.floor(manualAdjustMs / 2 / (settings.checkInMinutes * MS.MIN));
 }

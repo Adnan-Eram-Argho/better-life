@@ -1,122 +1,117 @@
 /**
- * src/notifications/permissions.ts — Android নোটিফিকেশন পারমিশন ও চ্যানেল।
+ * src/notifications/permissions.ts — Android পারমিশন ও চ্যানেল।
  *
- * Android 13+: POST_NOTIFICATIONS রানটাইম পারমিশন।
- * Android 12+: SCHEDULE_EXACT_ALARM (app.json-এ declared; চ্যানেল তৈরির পর request)।
- * প্রত্যাখ্যাত হলে অ্যাপ ক্র্যাশ নয় — সেটিংসে নিয়ে যাওয়ার তথ্য UI দেখায়।
+ * POST_NOTIFICATIONS (Android 13+) রানটাইমে চাইতে হয়।
+ * USE_EXACT_ALARM (Android 13+) ইনস্টলেই পাওয়া যায়; Android 12-এ
+ * SCHEDULE_EXACT_ALARM লাগে। দুটোই app.json-এ আছে।
  */
 
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
-import { CHECKIN_CHANNEL, REMINDER_CHANNEL, SILENT_CHANNEL } from '../logic/reminders';
+import { Linking, Platform } from 'react-native';
+import { CHECKIN_CHANNEL, ONGOING_CHANNEL, PRAYER_CHANNEL, REMINDER_CHANNEL, SILENT_CHANNEL, START_CHANNEL } from '../logic/reminders';
 
 export interface PermissionState {
-  /** নোটিফিকেশন দেখানো যাবে */
   notifications: boolean;
   canAskAgain: boolean;
-  /** exact alarm অনুমোদিত (Android 12+) */
   exactAlarm: boolean;
 }
 
-let channelsReady = false;
+const WEB_STATE: PermissionState = { notifications: false, canAskAgain: false, exactAlarm: true };
+export const ACTION_START = 'start-now';
+export const ACTION_YES = 'still-working';
+let channels: Promise<void> | null = null;
 
-/** চ্যানেল তৈরি (Android 13-এ পারমিশন প্রম্পট এদের পরেই আসে) */
-export async function ensureChannels(): Promise<void> {
-  if (channelsReady) return;
-  await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
-    name: 'রিমাইন্ডার',
-    description: 'সকাল-সন্ধ্যার রিমাইন্ডার',
+async function createChannels(): Promise<void> {
+  const loud = {
     importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
-    vibrationPattern: [0, 120, 80, 120],
-    lightColor: '#F4B076',
+    vibrationPattern: [0, 180, 90, 180],
+    lightColor: '#F5B62E',
+  };
+  await Notifications.setNotificationChannelAsync(START_CHANNEL, {
+    name: 'কাজে বসার ডাক',
+    ...loud,
+    importance: Notifications.AndroidImportance.MAX,
+    vibrationPattern: [0, 400, 200, 400, 200, 700],
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
-  await Notifications.setNotificationChannelAsync(CHECKIN_CHANNEL, {
-    name: 'চেক-ইন',
-    description: 'কাজ চলাকালীন "এখনো কাজ করছো?" প্রশ্ন',
-    importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
-    vibrationPattern: [0, 120, 80, 120],
-    lightColor: '#E8C97A',
+  await Notifications.setNotificationChannelAsync(PRAYER_CHANNEL, {
+    name: 'নামাজের সময়',
+    ...loud,
+    importance: Notifications.AndroidImportance.MAX,
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
   });
+  await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, { name: 'মনে করানো', ...loud });
+  await Notifications.setNotificationChannelAsync(CHECKIN_CHANNEL, { name: 'কাজের মাঝে চেক-ইন', ...loud });
   await Notifications.setNotificationChannelAsync(SILENT_CHANNEL, {
-    name: 'নীরব (রাত)',
-    description: 'রাত ১১টার পরের নীরব নোটিফিকেশন',
+    name: 'রাতের নীরব চেক-ইন',
     importance: Notifications.AndroidImportance.LOW,
     sound: null,
-    vibrationPattern: [0],
-    lightColor: '#7A86A8',
   });
-  channelsReady = true;
+  await Notifications.setNotificationChannelAsync(ONGOING_CHANNEL, {
+    name: 'চলমান কাজ',
+    importance: Notifications.AndroidImportance.LOW,
+    sound: null,
+  });
+  await Notifications.setNotificationCategoryAsync('start', [
+    { identifier: ACTION_START, buttonTitle: 'শুরু করছি', options: { opensAppToForeground: true } },
+  ]);
+  await Notifications.setNotificationCategoryAsync('checkin', [
+    { identifier: ACTION_YES, buttonTitle: 'হ্যাঁ, করছি', options: { opensAppToForeground: true } },
+  ]);
+  for (const old of ['reminders', 'checkins', 'silent']) {
+    await Notifications.deleteNotificationChannelAsync(old).catch(() => undefined);
+  }
+}
+
+export function ensureChannels(): Promise<void> {
+  if (!channels) {
+    channels = createChannels().catch((e) => {
+      channels = null;
+      throw e;
+    });
+  }
+  return channels;
+}
+
+async function exactAlarmGranted(): Promise<boolean> {
+  try {
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return true; // পুরনো Android-এ এই পারমিশন নেই
+  }
 }
 
 export async function getPermissionState(): Promise<PermissionState> {
-  if (Platform.OS !== 'android') {
-    return { notifications: true, canAskAgain: false, exactAlarm: true };
-  }
-  await ensureChannels();
-  const perm = await Notifications.getPermissionsAsync();
-  let exactAlarm = true;
-  try {
-    const ea = await Notifications.getExactAlarmPermissionsAsync?.();
-    if (ea) exactAlarm = ea.granted;
-  } catch {
-    // পুরনো Android বা API নেই — bestEffort delivery তো হবেই
-  }
-  return {
-    notifications: perm.granted || perm.status === Notifications.PermissionStatus.GRANTED,
-    canAskAgain: perm.canAskAgain !== false,
-    exactAlarm,
-  };
+  if (Platform.OS === 'web') return WEB_STATE;
+  const p = await Notifications.getPermissionsAsync();
+  return { notifications: p.granted, canAskAgain: p.canAskAgain, exactAlarm: await exactAlarmGranted() };
 }
 
-/** রানটাইম পারমিশন চাওয়া (প্রথম সেশন শুরুর আগে একবার) */
 export async function requestPermissions(): Promise<PermissionState> {
-  if (Platform.OS !== 'android') {
-    return { notifications: true, canAskAgain: false, exactAlarm: true };
-  }
-  await ensureChannels();
-  const perm = await Notifications.requestPermissionsAsync();
-  let exactAlarm = true;
-  try {
-    const ea = await Notifications.getExactAlarmPermissionsAsync?.();
-    if (ea && !ea.granted && ea.canAskAgain) {
-      await Notifications.requestExactAlarmPermissionsAsync?.();
-      const ea2 = await Notifications.getExactAlarmPermissionsAsync?.();
-      if (ea2) exactAlarm = ea2.granted;
-    } else if (ea) {
-      exactAlarm = ea.granted;
-    }
-  } catch {
-    // exact alarm ছাড়া bestEffort-ই চলবে
-  }
-  return {
-    notifications: perm.granted || perm.status === Notifications.PermissionStatus.GRANTED,
-    canAskAgain: perm.canAskAgain !== false,
-    exactAlarm,
-  };
+  if (Platform.OS === 'web') return WEB_STATE;
+  await ensureChannels(); // চ্যানেল না থাকলে Android 13+ প্রম্পট দেখায় না
+  const p = await Notifications.requestPermissionsAsync();
+  return { notifications: p.granted, canAskAgain: p.canAskAgain, exactAlarm: await exactAlarmGranted() };
 }
 
-/** শিডিউল করার আগে দ্রুত পরীক্ষা (ব্যর্থ হলে false, throw নয়) */
+export async function requestExactAlarm(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Notifications.requestExactAlarmPermissionsAsync().catch(() => undefined);
+}
+
 export async function notificationPermissionReady(): Promise<boolean> {
   try {
-    const st = await getPermissionState();
-    return st.notifications;
+    return (await getPermissionState()).notifications;
   } catch {
     return false;
   }
 }
 
-/** অ্যাপের নোটিফিকেশন সেটিংস খোলা (প্রত্যাখ্যানের পরে) */
-export async function openNotificationSettings(): Promise<void> {
-  try {
-    const pkg = await Promise.resolve('com.adnan.dhankhet');
-    await Notifications.setNotificationHandler?.({} as never);
-    void pkg;
-    // expo-notifications-এ সরাসরি app-settings খোলার API নেই; Linking দিয়ে
-    const { Linking } = await import('react-native');
-    await Linking.openSettings?.();
-  } catch {
-    // চলবে না হলে নীরব
-  }
+export function openAppSettings(): void {
+  Linking.openSettings().catch(() => undefined);
+}
+
+/** ব্যাটারি অপ্টিমাইজেশনের তালিকা; না খুললে অ্যাপের সেটিংস */
+export function openBatterySettings(): void {
+  Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS').catch(openAppSettings);
 }

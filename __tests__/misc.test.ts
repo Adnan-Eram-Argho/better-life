@@ -2,57 +2,57 @@
  * __tests__/misc.test.ts — progress, plant stage, import validation, sky।
  */
 
-import { plantStageFor, nextPlantX, fieldPlantAfterSession, validateGoalInput } from '../src/logic/progress';
+import { stageFor, nextEmblemX, emblemsAfterSession, validateGoalInput } from '../src/logic/progress';
 import { validateImport, buildExportPayload } from '../src/logic/importExport';
 import { skyForMinutes } from '../src/logic/sky';
 import { defaultData, migrate } from '../src/storage/db';
-import type { AppData, FieldPlant } from '../src/logic/types';
+import type { AppData, SkyEmblem } from '../src/logic/types';
 import { DEFAULT_SETTINGS } from '../src/logic/types';
 import { MS } from '../src/logic/time';
 
 const TZ = 360;
 
-describe('plantStageFor (ধানের ধাপ)', () => {
+describe('stageFor (উজ্জ্বলতার ধাপ)', () => {
   const S = { ...DEFAULT_SETTINGS };
-  test('০ মিনিট → বীজতলা', () => {
-    expect(plantStageFor(0, S)).toEqual({ stage: 0, progress: 0 });
+  test('০ মিনিট → ক্ষীণ', () => {
+    expect(stageFor(0, S)).toEqual({ stage: 0, progress: 0 });
   });
-  test('২৫ মিনিট → চারা শুরু', () => {
-    expect(plantStageFor(25 * MS.MIN, S).stage).toBe(1);
+  test('২৫ মিনিট → পরের ধাপ শুরু', () => {
+    expect(stageFor(25 * MS.MIN, S).stage).toBe(1);
   });
   test('ব্লকের ভেতরে অগ্রগতি interpolate হয়', () => {
-    const r = plantStageFor(37.5 * MS.MIN, S);
+    const r = stageFor(37.5 * MS.MIN, S);
     expect(r.stage).toBe(1);
     expect(r.progress).toBeCloseTo(0.5, 5);
   });
   test('১২৫ মিনিট (৫ ব্লক) → শীষ', () => {
-    expect(plantStageFor(125 * MS.MIN, S).stage).toBe(5);
+    expect(stageFor(125 * MS.MIN, S).stage).toBe(5);
   });
   test('৬ ব্লকের বেশি হলেও সর্বোচ্চ সোনালি (৫)', () => {
-    const r = plantStageFor(300 * MS.MIN, S);
+    const r = stageFor(300 * MS.MIN, S);
     expect(r.stage).toBe(5);
     expect(r.progress).toBe(1);
   });
 });
 
-describe('fieldPlantAfterSession', () => {
-  test('একই গোলের নতুন বড় ধাপে আগের গাছই আপডেট হয়', () => {
+describe('emblemsAfterSession', () => {
+  test('একই গোলের নতুন বড় ধাপে আগের চিহ্নই আপডেট হয়', () => {
     const field = [
       { id: 'p1', plantType: 'paddy' as const, stage: 2, progress: 0.5, goalId: 'g1', plantedAt: 1000, x: 0.5 },
     ];
-    const next = fieldPlantAfterSession(field, 'g1', 'paddy', 3, 0.2, 2000, 24);
+    const next = emblemsAfterSession(field, 'g1', 'paddy', 3, 0.2, 2000, 24);
     expect(next).toHaveLength(1);
     expect(next[0].stage).toBe(3);
   });
-  test('আলাদা গোলে নতুন গাছ লাগে', () => {
+  test('আলাদা গোলে নতুন চিহ্ন আসে', () => {
     const field = [
       { id: 'p1', plantType: 'paddy' as const, stage: 2, progress: 0.5, goalId: 'g1', plantedAt: 1000, x: 0.5 },
     ];
-    const next = fieldPlantAfterSession(field, 'g2', 'sunflower', 1, 0, Date.now(), 24);
+    const next = emblemsAfterSession(field, 'g2', 'sunflower', 1, 0, Date.now(), 24);
     expect(next).toHaveLength(2);
   });
-  test('সর্বোচ্চ সীমার বেশি হলে পুরনো গাছ বাদ যায়', () => {
-    let field: FieldPlant[] = Array.from({ length: 30 }, (_, i) => ({
+  test('সর্বোচ্চ সীমার বেশি হলে পুরনো চিহ্ন বাদ যায়', () => {
+    let field: SkyEmblem[] = Array.from({ length: 30 }, (_, i) => ({
       id: `p${i}`,
       plantType: 'paddy' as const,
       stage: 1,
@@ -62,14 +62,14 @@ describe('fieldPlantAfterSession', () => {
       x: i / 30,
     }));
     for (let i = 0; i < 10; i++) {
-      field = fieldPlantAfterSession(field, `gn${i}`, 'paddy', 1, 0, Date.now() + i, 24);
+      field = emblemsAfterSession(field, `gn${i}`, 'paddy', 1, 0, Date.now() + i, 24);
     }
     expect(field.length).toBeLessThanOrEqual(24);
   });
-  test('nextPlantX জমাট বাঁধে না', () => {
+  test('nextEmblemX জমাট বাঁধে না', () => {
     const xs = [0.5, 0.5, 0.5].map((_, i) => i);
     void xs;
-    const x1 = nextPlantX([{ id: 'a', plantType: 'paddy', stage: 1, progress: 0, goalId: 'g', plantedAt: 0, x: 0.5 }]);
+    const x1 = nextEmblemX([{ id: 'a', plantType: 'paddy', stage: 1, progress: 0, goalId: 'g', plantedAt: 0, x: 0.5 }]);
     expect(x1).not.toBe(0.5);
   });
 });
@@ -144,7 +144,8 @@ describe('sky', () => {
   test('ভোর-দুপুর-সন্ধ্যা-রাত পর্যায়ক্রম', () => {
     expect(skyForMinutes(5 * 60).name).not.toBe('night');
     expect(skyForMinutes(12 * 60).name).toBe('noon');
-    expect(skyForMinutes(19 * 60).name).toBe('dusk');
+    expect(skyForMinutes(18 * 60).name).toBe('dusk');
+    expect(skyForMinutes(19.5 * 60).isNight).toBe(true);
     expect(skyForMinutes(2 * 60).name).toBe('night');
   });
   test('রাতে isNight, দুপুরে নয়', () => {

@@ -1,12 +1,13 @@
 /**
- * src/logic/progress.ts — আজকের প্রগ্রেস, ধানের ধাপ interpolation,
- * সপ্তাহের ফসল, গোল validation।
+ * src/logic/progress.ts — আজকের প্রগ্রেস, উজ্জ্বলতার ধাপ interpolation,
+ * সপ্তাহের হিসাব, গোল validation।
  */
 
-import type { AppData, DayKey, FieldPlant, Goal, GoalType, PlantType, Session, Settings } from './types';
+import type { AppData, DayKey, SkyEmblem, Goal, GoalType, EmblemType, Session, Settings } from './types';
 import { dayKeyOf, MS, weekKeyOf } from './time';
 import { activeSegment, blocksFromCredited, reconcileSession } from './session';
-import { checkinInWindow, dayGoalStatuses } from './streak';
+import { creditedMsByDay } from './grains';
+import { checkinInWindow, dayGoalStatuses, dayMet } from './streak';
 
 export const MAX_ACTIVE_GOALS = 6;
 
@@ -45,13 +46,15 @@ export interface TodayProgress {
 export function todayProgress(data: AppData, todayKey: DayKey, tz: number): TodayProgress {
   const goals = dayGoalStatuses(data, todayKey, tz);
   const timers = goals.filter((g) => g.goal.type === 'TIMER');
-  const timerDoneMs = timers.reduce((s, g) => s + (g.unit === 'ms' ? g.done : 0), 0);
-  const timerTargetMs = timers.reduce((s, g) => s + g.goal.target * MS.MIN, 0);
+  const timerDoneMs = creditedMsByDay(data.sessions, data.settings, tz).get(todayKey) ?? 0;
+  const daily = data.settings.dailyTargetMin;
+  const timerTargetMs = daily != null ? daily * MS.MIN : timers.reduce((s, g) => s + g.goal.target * MS.MIN, 0);
+  const day = dayMet(data, todayKey, tz);
   return {
     goals,
     timerDoneMs,
     timerTargetMs,
-    allMet: goals.length > 0 && goals.every((g) => g.met),
+    allMet: day.anyGoal && day.met,
     dayGrains: data.ledger.filter((e) => e.dayKey === todayKey).reduce((s, e) => s + e.amount, 0),
   };
 }
@@ -101,19 +104,18 @@ export function liveState(data: AppData, now: number, tz: number): LiveState {
   };
 }
 
-/* ---------- ধানের ধাপ ও interpolation ---------- */
+/* ---------- উজ্জ্বলতার ধাপ ও interpolation ---------- */
 
-/** ধাপ: বীজতলা → চারা → কুশি → থোড় → শীষ → সোনালি পাকা ধান */
-export const STAGE_NAMES = ['বীজতলা', 'চারা', 'কুশি', 'থোড়', 'শীষ', 'সোনালি ধান'];
+export const STAGE_NAMES = ['ক্ষীণ', 'মিটমিটে', 'ঝিকমিকে', 'উজ্জ্বল', 'ঝলমলে', 'পুরো আলোকিত'];
 export const MAX_STAGE = 5;
 
 /**
- * আজকের একটা TIMER গোলের ধান-গাছের ধাপ।
+ * আজকের একটা TIMER গোলের চিহ্ন কতটা উজ্জ্বল।
  * প্রতি যাচাইকৃত checkInMinutes ব্লকে এক ধাপ; ব্লকের ভেতরে অগ্রগতি
- * মসৃণভাবে interpolate হয়। সেশন মাঝপথে ছেড়ে দিলে গাছ মরবে না —
- * যে অবস্থায় ছিল সেখানেই ছোট হয়ে ক্ষেতে থাকবে।
+ * মসৃণভাবে interpolate হয়। সেশন মাঝপথে ছেড়ে দিলেও চিহ্ন নেভে না —
+ * যতটা উজ্জ্বল ছিল ততটাই আকাশে থাকে।
  */
-export function plantStageFor(todayCreditedMs: number, settings: Settings): { stage: number; progress: number } {
+export function stageFor(todayCreditedMs: number, settings: Settings): { stage: number; progress: number } {
   const blockMs = settings.checkInMinutes * MS.MIN;
   const totalUnits = todayCreditedMs / blockMs;
   const stage = Math.min(MAX_STAGE, Math.floor(totalUnits));
@@ -121,38 +123,38 @@ export function plantStageFor(todayCreditedMs: number, settings: Settings): { st
   return { stage, progress };
 }
 
-/** ফিল্ডের গাছ বাড়ানো — সেশন শেষে নতুন গাছ বা বর্তমান গাছ আপডেট */
-export function fieldPlantAfterSession(
-  field: FieldPlant[],
+/** সেশন শেষে আকাশে নতুন চিহ্ন, বা থাকাটাই আরও উজ্জ্বল */
+export function emblemsAfterSession(
+  field: SkyEmblem[],
   goalId: string,
-  plantType: PlantType,
+  plantType: EmblemType,
   stage: number,
   progress: number,
   plantedAt: number,
   maxPlants: number
-): FieldPlant[] {
-  // একই গোলের আজকের গাছ থাকলে সেটাই আপডেট
+): SkyEmblem[] {
+  // একই গোলের চিহ্ন থাকলে সেটাই আপডেট
   const existing = field.find(
     (p) => p.goalId === goalId && plantedAt - p.plantedAt < 7 * MS.DAY && stage > p.stage
   );
   if (existing) {
     return field.map((p) => (p.id === existing.id ? { ...p, stage, progress, plantedAt } : p));
   }
-  const plant: FieldPlant = {
+  const plant: SkyEmblem = {
     id: `plant-${plantedAt}-${Math.floor(Math.random() * 10000)}`,
     plantType,
     stage,
     progress,
     goalId,
     plantedAt,
-    x: nextPlantX(field),
+    x: nextEmblemX(field),
   };
   const next = [...field, plant];
   return next.length > maxPlants ? next.slice(next.length - maxPlants) : next;
 }
 
-/** নতুন গাছের x অবস্থান — বিক্ষিপ্তভাবে, তবে জমাট না হয়ে */
-export function nextPlantX(field: FieldPlant[]): number {
+/** নতুন চিহ্নের x অবস্থান — বিক্ষিপ্তভাবে, তবে জমাট না হয়ে */
+export function nextEmblemX(field: SkyEmblem[]): number {
   if (field.length === 0) return 0.5;
   const recent = field.slice(-8).map((p) => p.x);
   let best = 0.5;
@@ -168,7 +170,7 @@ export function nextPlantX(field: FieldPlant[]): number {
   return best;
 }
 
-/** দিনের লক্ষ্য পূরণ হলে ক্ষেতের গাছ সোনালি করা + "ধান কাটা" হয়েছে কি না */
+/** দিনের লক্ষ্য পূরণের উদযাপন বাকি কি না */
 export function harvestReadiness(data: AppData, todayKey: DayKey, tz: number): { readyToHarvest: boolean; goalIds: string[] } {
   const st = dayGoalStatuses(data, todayKey, tz);
   const metIds = st.filter((s) => s.met).map((s) => s.goal.id);
@@ -176,7 +178,7 @@ export function harvestReadiness(data: AppData, todayKey: DayKey, tz: number): {
   return { readyToHarvest: metIds.length > 0 && !alreadyHarvested, goalIds: metIds };
 }
 
-/** সপ্তাহের ফসল: ঐ সপ্তাহে বন্ধ হওয়া দিনের মোট ক্রেডিট ও পূরণ */
+/** সপ্তাহের হিসাব: ঐ সপ্তাহে বন্ধ হওয়া দিনের মোট ক্রেডিট ও পূরণ */
 export function weekHarvest(data: AppData, weekKey: string): { days: number; totalMs: number; grains: number } {
   const days = Object.values(data.dayStats).filter(
     (d) => d.closed && weekKeyOf(d.dayKey) === weekKey && d.met
@@ -194,7 +196,7 @@ export interface GoalInput {
   title: string;
   type: GoalType;
   target: number;
-  plantType: PlantType;
+  plantType: EmblemType;
   windowStartMin?: number | null;
   windowEndMin?: number | null;
 }
@@ -220,12 +222,12 @@ export function validateGoalInput(input: GoalInput, data: AppData, todayKey: Day
   return null;
 }
 
-export const PLANT_LABELS: Record<PlantType, string> = {
-  paddy: 'ধান',
-  sunflower: 'সূর্যমুখী',
-  shapla: 'শাপলা',
-  mango: 'আম গাছ',
-  wheat: 'গম',
+export const EMBLEM_LABELS: Record<EmblemType, string> = {
+  paddy: 'তারা',
+  sunflower: 'সূর্য',
+  shapla: 'চাঁদ',
+  mango: 'গ্রহ',
+  wheat: 'ধূমকেতু',
 };
 
 export const GOAL_TYPE_LABELS: Record<GoalType, string> = {

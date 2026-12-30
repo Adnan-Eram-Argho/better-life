@@ -1,5 +1,5 @@
 /**
- * __tests__/grains.test.ts — দানা, ledger unique key, surprise রোল, লেভেল।
+ * __tests__/grains.test.ts — তারা, ledger unique key, surprise রোল, লেভেল।
  */
 
 import {
@@ -18,7 +18,7 @@ import { defaultData } from '../src/storage/db';
 const TZ = 360;
 const S = { ...DEFAULT_SETTINGS };
 
-describe('ledger unique key (ডাবল দানা আটকানো)', () => {
+describe('ledger unique key (ডাবল তারা আটকানো)', () => {
   test('একই key দুইবার যোগ হয় না', () => {
     const e1: LedgerEntry = { key: 'session:s1:block1', dayKey: '2026-12-19', kind: 'block', amount: 1, at: 1 };
     const e2: LedgerEntry = { key: 'session:s1:block1', dayKey: '2026-12-19', kind: 'block', amount: 1, at: 2 };
@@ -35,7 +35,7 @@ describe('ledger unique key (ডাবল দানা আটকানো)', () 
     expect(ledger).toHaveLength(2);
   });
 
-  test('session দুইবার প্রসেস করলেও দানা বাড়ে না', () => {
+  test('session দুইবার প্রসেস করলেও তারা বাড়ে না', () => {
     const start = Date.UTC(2026, 11, 19, 4, 0, 0);
     const s: Session = {
       id: 's1',
@@ -61,7 +61,7 @@ describe('ledger unique key (ডাবল দানা আটকানো)', () 
     expect(totalGrains(r2.ledger)).toBe(3);
   });
 
-  test('manual সময়ের দানা অর্ধেক (50 মিনিট ম্যানুয়াল → ১ দানা)', () => {
+  test('manual সময়ের তারা অর্ধেক (50 মিনিট ম্যানুয়াল → ১ তারা)', () => {
     const start = Date.UTC(2026, 11, 19, 4, 0, 0);
     const s: Session = {
       id: 's2',
@@ -108,13 +108,13 @@ describe('surprise রোল', () => {
 });
 
 describe('লেভেল', () => {
-  test('মোট দানা অনুযায়ী উপাধি', () => {
-    expect(levelFor(0).title).toBe('নতুন চাষি');
-    expect(levelFor(25).title).toBe('চাষি');
-    expect(levelFor(80).title).toBe('রাইস মাঝি');
-    expect(levelFor(180).title).toBe('মাঝি');
-    expect(levelFor(600).title).toBe('মহাজন');
-    expect(levelFor(5000).title).toBe('সোনালি মহাজন');
+  test('মোট তারা অনুযায়ী উপাধি', () => {
+    expect(levelFor(0).title).toBe('নতুন মুখ');
+    expect(levelFor(25).title).toBe('চেনা মুখ');
+    expect(levelFor(80).title).toBe('বন্ধু');
+    expect(levelFor(180).title).toBe('ভালো বন্ধু');
+    expect(levelFor(600).title).toBe('আপনজন');
+    expect(levelFor(5000).title).toBe('মিনির সবচেয়ে আপন');
   });
 
   test('LEVELS ক্রমবাহী', () => {
@@ -124,7 +124,7 @@ describe('লেভেল', () => {
   });
 });
 
-describe('দানা কখনো কমে না', () => {
+describe('তারা কখনো কমে না', () => {
   test('ledger শুধু append হয়', () => {
     const data: AppData = defaultData(0);
     const e1: LedgerEntry = { key: 'k1', dayKey: '2026-12-19', kind: 'block', amount: 1, at: 1 };
